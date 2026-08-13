@@ -1,0 +1,35 @@
+# Local credentials and secrets
+api_keys.json
+api_keys.*.json
+api_keys.local.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Private literature and MinerU-generated source/context files
+literature_database/
+
+# Generated writing history and local outputs
+output/
+
+# Python caches and local runtime artifacts
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local virtual environments
+.venv/
+venv/
+env/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

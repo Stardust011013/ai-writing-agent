@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="基于可控文献上下文的 AI 长文写作工作台">
+  <title>墨海 · AI 写作工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">墨</div>
+        <div><strong>墨海</strong><span>AI WRITING STUDIO</span></div>
+      </div>
+
+      <nav class="side-nav" aria-label="主导航">
+        <button class="nav-item active" type="button"><span>✦</span>新建写作</button>
+        <button class="nav-item" type="button" data-scroll-to="sources"><span>▤</span>上下文资料</button>
+        <button class="nav-item" type="button" data-scroll-to="outputs"><span>◫</span>输出记录</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="storage-label"><span>本地工作区</span><strong id="workspace-count">0 个文件</strong></div>
+        <div class="storage-bar"><i id="storage-progress"></i></div>
+        <p>资料仅从本地目录读取</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AI WRITING WORKSPACE</p>
+          <h1>开始一次新的写作</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill"><i></i>本地服务已就绪</span>
+          <button class="icon-button" type="button" aria-label="帮助" title="帮助">?</button>
+        </div>
+      </header>
+
+      <div class="workspace-grid">
+        <section class="context-panel" id="sources" aria-labelledby="context-title">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">01 · SOURCE CONTROL</p>
+              <h2 id="context-title">选择上下文</h2>
+            </div>
+            <span class="selection-count" id="selection-count">已选 0</span>
+          </div>
+
+          <div class="context-tabs" role="tablist" aria-label="上下文类型">
+            <button class="tab active" type="button" data-tab="literature" role="tab">可用文献 <b id="literature-count">0</b></button>
+            <button class="tab" type="button" data-tab="outputs" role="tab">历史输出 <b id="output-count">0</b></button>
+          </div>
+
+          <div class="tab-panel active" data-panel="literature">
+            <div class="list-toolbar">
+              <label class="search-box">
+                <span>⌕</span>
+                <input id="literature-search" type="search" placeholder="搜索文献或章节…" autocomplete="off">
+              </label>
+              <button id="select-all-literature" class="text-button" type="button">全选</button>
+            </div>
+            <div id="literature-list" class="source-list" aria-live="polite"></div>
+          </div>
+
+          <div class="tab-panel" data-panel="outputs" id="outputs">
+            <div class="list-toolbar">
+              <label class="search-box">
+                <span>⌕</span>
+                <input id="output-search" type="search" placeholder="搜索历史输出…" autocomplete="off">
+              </label>
+              <div class="toolbar-actions">
+                <button id="add-history-text" class="text-button" type="button">＋ 添加文本</button>
+                <button id="select-all-outputs" class="text-button" type="button">全选</button>
+              </div>
+            </div>
+            <div id="output-list" class="source-list" aria-live="polite"></div>
+          </div>
+
+          <div class="conversion-card">
+            <div class="conversion-icon">M</div>
+            <div class="conversion-copy">
+              <strong>复杂格式转 Markdown</strong>
+              <span><b id="pending-count">0</b> 个文件等待处理 · MinerU</span>
+            </div>
+            <button id="convert-button" class="secondary-button" type="button">打开转换器</button>
+          </div>
+
+          <div class="context-summary">
+            <div><span>预计上下文（输入 + 输出）</span><strong id="context-token-total">0 tokens</strong></div>
+            <div class="meter"><i id="context-meter"></i></div>
+            <p id="context-note">尚未选择上下文资料</p>
+            <p id="context-warning" class="context-warning" role="alert" hidden></p>
+          </div>
+        </section>
+
+        <section class="composer-panel" aria-labelledby="composer-title">
+          <div class="panel-heading composer-heading">
+            <div>
+              <p class="section-kicker">02 · COMPOSE</p>
+              <h2 id="composer-title">写作设置</h2>
+            </div>
+            <span class="draft-status">草稿自动保存在本机</span>
+          </div>
+
+          <div class="settings-row">
+            <div class="field-group model-field">
+              <label for="model-select">语言模型</label>
+              <div class="select-wrap">
+                <span id="model-monogram" class="model-monogram">D</span>
+                <select id="model-select" aria-describedby="model-meta model-policy-warning"></select>
+              </div>
+              <p id="model-meta" class="field-meta">正在读取模型目录…</p>
+              <p id="model-policy-warning" class="model-policy-warning" hidden>该模型不能用于处理或生成在中国大陆被视为敏感政治话题的内容，建议使用其他模型。</p>
+            </div>
+
+            <div class="field-group length-field">
+              <label for="word-count-input">预期输出字数</label>
+              <div class="length-control">
+                <input id="word-count-range" type="range" min="0" max="50000" step="1000" value="10000" aria-label="预期输出字数滑动栏">
+                <div class="number-input-wrap">
+                  <input id="word-count-input" type="number" min="0" max="50000" step="1000" value="10000" aria-label="手动输入预期输出字数">
+                  <span>字</span>
+                </div>
+              </div>
+              <div class="range-labels"><span>0</span><span>25,000</span><span>50,000</span></div>
+              <p class="field-meta warning">该数额仅为预期字数，模型无法严格遵守字数要求。</p>
+            </div>
+          </div>
+
+          <div class="field-group prompt-field">
+            <div class="label-row">
+              <label for="writing-prompt">写作 Prompt</label>
+              <span id="prompt-count">0 字符</span>
+            </div>
+            <div class="prompt-shell">
+              <textarea id="writing-prompt" rows="11" placeholder="请描述写作主题、结构、语气、引用方式及其他要求…\n\n例如：基于所选文献，撰写一篇关于人工智能辅助科研写作的综述。要求观点严谨、使用三级标题，并在相关论述后标注文献来源。"></textarea>
+              <div class="prompt-tools">
+                <button type="button" data-prompt-template="outline">＋ 结构化大纲</button>
+                <button type="button" data-prompt-template="citation">＋ 引用规范</button>
+                <button type="button" data-prompt-template="tone">＋ 学术语气</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="estimate-card">
+            <div class="estimate-title">
+              <span>费用预估</span>
+              <em>按公开标准 API 报价计算</em>
+            </div>
+            <div class="estimate-grid">
+              <div><span>输入 Tokens</span><strong id="input-tokens">0</strong></div>
+              <div><span>输出 Tokens</span><strong id="output-tokens">0</strong></div>
+              <div class="cost-total"><span>预计费用</span><strong id="estimated-cost">$0.0000 <small>USD</small></strong></div>
+            </div>
+            <p id="pricing-detail">实际账单以供应商返回的 token 用量、缓存命中与最新价格为准。</p>
+          </div>
+
+          <div class="submit-row">
+            <div class="readiness"><i></i><span id="readiness-text">填写 Prompt 后即可开始</span></div>
+            <button id="write-button" class="primary-button" type="button">
+              <span>开始写作</span><b>→</b>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="preview-layer" class="preview-layer" hidden>
+    <aside class="preview-drawer" role="complementary" aria-labelledby="preview-title">
+      <header class="preview-header">
+        <div>
+          <p class="section-kicker">CONTEXT PREVIEW</p>
+          <h2 id="preview-title">内容预览</h2>
+        </div>
+        <button id="close-preview" class="modal-close" type="button" aria-label="关闭内容预览">×</button>
+      </header>
+      <div class="preview-meta">
+        <span id="preview-kind">全文</span>
+        <strong id="preview-document-name">正在读取…</strong>
+        <em id="preview-stats"></em>
+      </div>
+      <div id="preview-loading" class="preview-loading"><i></i><span>正在加载内容…</span></div>
+      <pre id="preview-content" class="preview-content" hidden></pre>
+      <p id="preview-truncated" class="preview-truncated" hidden>内容较长，预览仅显示前 30,000 个字符；写作时仍会使用完整选中内容。</p>
+    </aside>
+  </div>
+
+  <div id="history-modal" class="modal-backdrop" hidden>
+    <section class="convert-modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+      <header class="modal-header">
+        <div>
+          <p class="section-kicker">USER PROVIDED CONTEXT</p>
+          <h2 id="history-modal-title">添加历史文本</h2>
+        </div>
+        <button id="close-history-modal" class="modal-close" type="button" aria-label="关闭历史文本窗口">×</button>
+      </header>
+      <div id="history-entry-step" class="history-entry-step">
+        <label class="modal-field" for="history-content"><span>文本内容</span></label>
+        <textarea id="history-content" rows="12" placeholder="粘贴需要作为历史上下文的草稿、笔记或既有文本…"></textarea>
+        <div class="modal-actions">
+          <p>该文本会作为“历史输出”发送，不会与写作 Prompt 或参考文献混淆。</p>
+          <button id="continue-history" class="primary-button" type="button"><span>继续</span><b>→</b></button>
+        </div>
+      </div>
+      <div id="history-save-step" class="history-save-step" hidden>
+        <div class="save-question">
+          <strong>是否保存这份历史文本？</strong>
+          <p>仅本次使用不会写入磁盘；保存后会生成 Markdown 并进入 output 文件夹。</p>
+        </div>
+        <label class="modal-field" for="history-name"><span>保存名称（保存时必填）</span>
+          <input id="history-name" type="text" maxlength="160" autocomplete="off">
+        </label>
+        <div class="modal-actions split-actions">
+          <button id="use-history-once" class="secondary-button" type="button">仅本次使用</button>
+          <button id="save-history" class="primary-button" type="button"><span>保存并加入</span><b>→</b></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="write-result-modal" class="modal-backdrop" hidden>
+    <section class="convert-modal result-modal" role="dialog" aria-modal="true" aria-labelledby="write-result-title">
+      <header class="modal-header">
+        <div>
+          <p class="section-kicker">WRITING COMPLETE</p>
+          <h2 id="write-result-title">本次写作已完成</h2>
+        </div>
+        <button id="close-write-result" class="modal-close" type="button" aria-label="关闭写作结果">×</button>
+      </header>
+      <div class="actual-cost-card">
+        <span>本次实际消耗</span>
+        <strong id="actual-cost">—</strong>
+        <p id="actual-usage">等待供应商返回用量…</p>
+      </div>
+      <div class="result-file-row"><span>已保存</span><strong id="result-filename">—</strong></div>
+      <pre id="write-result-content" class="result-content"></pre>
+      <div class="modal-actions">
+        <p>费用按供应商返回的实际 token 用量与当前模型费率核算。</p>
+        <button id="finish-write-result" class="primary-button" type="button"><span>完成</span><b>✓</b></button>
+      </div>
+    </section>
+  </div>
+
+  <div id="convert-modal" class="modal-backdrop" hidden>
+    <section class="convert-modal" role="dialog" aria-modal="true" aria-labelledby="convert-modal-title">
+      <header class="modal-header">
+        <div>
+          <p class="section-kicker">MINERU · DOCUMENT PARSING</p>
+          <h2 id="convert-modal-title">文献格式转换</h2>
+        </div>
+        <button id="close-convert-modal" class="modal-close" type="button" aria-label="关闭转换器">×</button>
+      </header>
+
+      <div id="mineru-status" class="mineru-status checking">
+        <i></i>
+        <div><strong>正在检查 MinerU…</strong><span>确认本地解析环境是否可用</span></div>
+        <button id="refresh-mineru-status" type="button">重新检查</button>
+      </div>
+
+      <div id="conversion-setup">
+        <div class="conversion-section-title">
+          <div><strong>选择源文件</strong><span>来自 literature_database/other_versions</span></div>
+          <button id="select-all-pending" class="text-button" type="button">选择待转换项</button>
+        </div>
+        <div id="conversion-file-list" class="conversion-file-list"></div>
+
+        <div class="conversion-options">
+          <label>
+            <span>解析后端</span>
+            <select id="mineru-backend" class="mineru-select">
+              <option value="pipeline">Pipeline · CPU 兼容（推荐）</option>
+              <option value="hybrid-engine">Hybrid · 本地高精度</option>
+            </select>
+          </label>
+          <label>
+            <span>解析方式</span>
+            <select id="mineru-method" class="mineru-select">
+              <option value="auto">自动判断</option>
+              <option value="txt">文本提取</option>
+              <option value="ocr">OCR 识别</option>
+            </select>
+          </label>
+          <label>
+            <span>主要语言</span>
+            <select id="mineru-language" class="mineru-select">
+              <option value="ch">中文 / 英文</option>
+              <option value="korean">韩语</option>
+              <option value="arabic">阿拉伯语</option>
+              <option value="east_slavic">东斯拉夫语</option>
+              <option value="devanagari">天城文</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <p>首次运行可能需要下载 MinerU 模型，请保持网络连接。</p>
+          <button id="start-conversion" class="primary-button" type="button"><span>开始转换</span><b>→</b></button>
+        </div>
+      </div>
+
+      <div id="conversion-progress-view" class="conversion-progress-view" hidden>
+        <div class="job-heading">
+          <div><span id="job-status-label">准备转换</span><strong id="job-progress-label">0 / 0</strong></div>
+          <div class="job-progress"><i id="job-progress-bar"></i></div>
+          <p id="job-current-file">正在创建任务…</p>
+        </div>
+        <div id="conversion-job-files" class="conversion-job-files"></div>
+        <div class="log-heading"><span>运行日志</span><button id="toggle-conversion-log" type="button">展开日志</button></div>
+        <pre id="conversion-log" hidden>等待 MinerU 输出…</pre>
+        <div class="modal-actions finished-actions">
+          <p id="conversion-result-copy">转换期间可以关闭窗口，任务会继续运行。</p>
+          <button id="new-conversion" class="secondary-button" type="button" hidden>继续转换</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

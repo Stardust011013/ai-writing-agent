@@ -1,0 +1,9 @@
+Flask>=3.0,<4.0
+openai>=1.70,<3.0
+# MinerU's broad dependency ranges can otherwise combine OpenCV 5 / NumPy 2.5
+# with SciPy and scikit-learn wheels built for the NumPy 1.x ABI on Windows.
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.3.1
+opencv-python==4.11.0.86
+-e ./MinerU[all]
